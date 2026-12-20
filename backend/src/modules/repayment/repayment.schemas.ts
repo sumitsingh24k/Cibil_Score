@@ -1,0 +1,1 @@
+import { z } from 'zod'; export const repaymentSchema = z.object({ currentOutstanding: z.coerce.number().nonnegative(), creditLimit: z.coerce.number().nonnegative(), plannedRepayment: z.coerce.number().nonnegative() }).refine((x) => x.plannedRepayment <= x.currentOutstanding, { message: 'Repayment cannot exceed current outstanding.', path: ['plannedRepayment'] });

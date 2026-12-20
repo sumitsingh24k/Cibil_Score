@@ -1,0 +1,4 @@
+import type { NextFunction, Request, Response } from 'express'; import { z } from 'zod'; import { sendSuccess } from '../../shared/api-response.js'; import { compareReports, getDashboard, getProgress } from './dashboard.service.js';
+export async function dashboard(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await getDashboard(r.authUserId!)); } catch (e) { n(e); } }
+export async function progress(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await getProgress(r.authUserId!)); } catch (e) { n(e); } }
+export async function compare(r: Request, s: Response, n: NextFunction) { try { const q = z.object({ beforeId: z.string().uuid(), afterId: z.string().uuid() }).parse(r.query); sendSuccess(s, await compareReports(r.authUserId!, q.beforeId, q.afterId)); } catch (e) { n(e); } }

@@ -1,0 +1,2 @@
+type ProfileCardProps = { score: string; name: string; copy: string; featured?: boolean };
+export function ProfileCard({ score, name, copy, featured }: ProfileCardProps) { return <article className={`rounded-3xl border p-6 ${featured ? 'border-lime bg-lime text-ink' : 'border-white/10 bg-surface'}`}><p className="text-sm font-semibold opacity-65">{name}</p><p className="mt-5 text-6xl font-black tracking-tighter">{score}</p><p className="mt-4 text-sm opacity-70">{copy}</p></article>; }

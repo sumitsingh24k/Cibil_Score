@@ -1,0 +1,5 @@
+import type { NextFunction, Request, Response } from 'express'; import { sendSuccess } from '../../shared/api-response.js'; import { createActionSchema, updateActionSchema } from './action.schemas.js'; import { actionHistory, createAction, listActions, updateAction } from './action.service.js';
+export async function getActions(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await listActions(r.authUserId!)); } catch (e) { n(e); } }
+export async function postAction(r: Request, s: Response, n: NextFunction) { try { const x = createActionSchema.parse(r.body); sendSuccess(s, await createAction(r.authUserId!, x.recommendationId, x.notes), 201); } catch (e) { n(e); } }
+export async function patchAction(r: Request, s: Response, n: NextFunction) { try { const x = updateActionSchema.parse(r.body); sendSuccess(s, await updateAction(r.authUserId!, r.params.id as string, x.status, x.notes)); } catch (e) { n(e); } }
+export async function getActionHistory(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await actionHistory(r.authUserId!, r.params.id as string)); } catch (e) { n(e); } }

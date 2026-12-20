@@ -1,0 +1,1 @@
+import { Router } from 'express'; import { requireAuth } from '../../middleware/auth.js'; import { getReminders, patchReminder, postReminder } from './reminder.controller.js'; export const reminderRouter = Router(); reminderRouter.use(requireAuth); reminderRouter.get('/', getReminders); reminderRouter.post('/', postReminder); reminderRouter.patch('/:id', patchReminder);

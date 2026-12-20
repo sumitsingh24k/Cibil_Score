@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+enum FinancialGoal {
+  IMPROVE_CREDIT_HEALTH
+  HOME_LOAN
+  MANAGE_CARD_USAGE
+  UNDERSTAND_REPORT
+}
+enum AccountType {
+  CREDIT_CARD
+  PERSONAL_LOAN
+  HOME_LOAN
+  AUTO_LOAN
+  OTHER
+}
+enum AccountStatus {
+  ACTIVE
+  CLOSED
+}
+enum PaymentStatus {
+  ON_TIME
+  DELAYED
+  OVERDUE
+  UNKNOWN
+}
+enum RecognitionStatus {
+  NOT_REVIEWED
+  RECOGNIZED
+  UNRECOGNIZED
+}
+enum FindingSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+enum RecommendationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  REVIEW
+}
+enum RecommendationStatus {
+  ACTIVE
+  DISMISSED
+  COMPLETED
+}
+enum ActionType {
+  VERIFY_ACCOUNT
+  REVIEW_PAYMENT
+  CREATE_REPAYMENT_PLAN
+  REVIEW_ENQUIRIES
+}
+enum ActionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED_BY_USER
+  VERIFIED
+  BLOCKED
+  NEEDS_REVIEW
+}
+enum ReminderStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+enum SourceType {
+  SYNTHETIC_TEMPLATE
+  USER_SNAPSHOT
+}
+
+model UserProfile {
+  id String @id @db.Uuid
+  name String
+  email String?
+  financialGoal FinancialGoal?
+  goalTimeline String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  consents Consent[]
+  reports CreditReport[]
+  accountReviews AccountReview[]
+  enquiryReviews EnquiryReview[]
+  reminders Reminder[]
+}
+model Consent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  policyVersion String
+  acceptedAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, policyVersion])
+  @@index([userId])
+}
+model SyntheticProfileTemplate {
+  id String @id
+  name String
+  description String
+  templateVersion Int
+  score Int
+  reportDate DateTime
+  sourceType SourceType @default(SYNTHETIC_TEMPLATE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  accounts TemplateCreditAccount[]
+  enquiries TemplateCreditEnquiry[]
+  @@unique([id, templateVersion])
+}
+model TemplateCreditAccount {
+  id String @id @default(uuid()) @db.Uuid
+  templateId String
+  lenderName String
+  accountType AccountType
+  accountStatus AccountStatus
+  creditLimit Decimal? @db.Decimal(14,2)
+  outstanding Decimal @default(0) @db.Decimal(14,2)
+  overdue Decimal @default(0) @db.Decimal(14,2)
+  accountReference String
+  // Synthetic template hint only. On snapshot creation it becomes a separate AccountReview,
+  // never a credit-bureau fact on CreditAccount.
+  defaultUnrecognized Boolean @default(false)
+  template SyntheticProfileTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  payments TemplatePaymentRecord[]
+  @@unique([templateId, accountReference])
+}
+model TemplatePaymentRecord {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid
+  paymentDate DateTime
+  paymentStatus PaymentStatus
+  daysPastDue Int?
+  amountDue Decimal? @db.Decimal(14,2)
+  amountPaid Decimal? @db.Decimal(14,2)
+  account TemplateCreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+model TemplateCreditEnquiry {
+  id String @id @default(uuid()) @db.Uuid
+  templateId String
+  lenderName String
+  enquiryDate DateTime
+  enquiryPurpose String
+  template SyntheticProfileTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
+model CreditReport {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  profileId String
+  templateVersion Int
+  snapshotVersion Int
+  sourceType SourceType @default(USER_SNAPSHOT)
+  score Int
+  reportDate DateTime
+  isDemo Boolean @default(true)
+  profileName String
+  createdAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts CreditAccount[]
+  enquiries CreditEnquiry[]
+  findings AnalysisFinding[]
+  recommendations Recommendation[]
+  @@unique([userId, snapshotVersion])
+  @@index([userId, reportDate])
+  @@index([profileId, templateVersion])
+}
+model CreditAccount {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  lenderName String
+  accountType AccountType
+  accountStatus AccountStatus
+  creditLimit Decimal? @db.Decimal(14,2)
+  outstanding Decimal @default(0) @db.Decimal(14,2)
+  overdue Decimal @default(0) @db.Decimal(14,2)
+  accountReference String
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  payments PaymentRecord[]
+  reviews AccountReview[]
+  recommendations Recommendation[]
+  @@unique([reportId, accountReference])
+  @@index([reportId])
+}
+model PaymentRecord {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid
+  paymentDate DateTime
+  paymentStatus PaymentStatus
+  daysPastDue Int?
+  amountDue Decimal? @db.Decimal(14,2)
+  amountPaid Decimal? @db.Decimal(14,2)
+  account CreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, paymentDate])
+}
+model CreditEnquiry {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  lenderName String
+  enquiryDate DateTime
+  enquiryPurpose String
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reviews EnquiryReview[]
+  @@index([reportId, enquiryDate])
+}
+model AccountReview {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  accountId String @db.Uuid
+  recognitionStatus RecognitionStatus @default(NOT_REVIEWED)
+  notes String?
+  reviewedAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account CreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@unique([userId, accountId])
+}
+model EnquiryReview {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  enquiryId String @db.Uuid
+  recognitionStatus RecognitionStatus @default(NOT_REVIEWED)
+  notes String?
+  reviewedAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enquiry CreditEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  @@unique([userId, enquiryId])
+}
+model AnalysisFinding {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  code String
+  severity FindingSeverity
+  explanation String
+  sourceAccountId String? @db.Uuid
+  sourcePaymentId String? @db.Uuid
+  sourceEnquiryId String? @db.Uuid
+  createdAt DateTime @default(now())
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  @@unique([reportId, code, sourceAccountId, sourcePaymentId, sourceEnquiryId])
+}
+model Recommendation {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  ruleCode String
+  deduplicationKey String @unique
+  title String
+  explanation String
+  priority RecommendationPriority
+  actionType ActionType
+  status RecommendationStatus @default(ACTIVE)
+  sourceAccountId String? @db.Uuid
+  createdAt DateTime @default(now())
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  sourceAccount CreditAccount? @relation(fields: [sourceAccountId], references: [id])
+  action Action?
+  @@index([reportId])
+}
+model Action {
+  id String @id @default(uuid()) @db.Uuid
+  recommendationId String @unique @db.Uuid
+  status ActionStatus @default(NOT_STARTED)
+  notes String?
+  startedAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  recommendation Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  history ActionHistory[]
+}
+model ActionHistory {
+  id String @id @default(uuid()) @db.Uuid
+  actionId String @db.Uuid
+  previousStatus ActionStatus?
+  newStatus ActionStatus
+  note String?
+  createdAt DateTime @default(now())
+  action Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  @@index([actionId, createdAt])
+}
+model Reminder {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  lenderName String
+  dueDate DateTime
+  reminderDate DateTime
+  amount Decimal? @db.Decimal(14,2)
+  status ReminderStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, reminderDate])
+}

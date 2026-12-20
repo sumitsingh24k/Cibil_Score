@@ -1,0 +1,4 @@
+import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+export class AppError extends Error { constructor(public status: number, public code: string, message: string) { super(message); } }
+export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction) { const appError = error instanceof AppError ? error : undefined; const zodError = error instanceof ZodError ? error : undefined; const status = appError ? appError.status : zodError ? 400 : 500; const validationMessage = zodError?.issues.map((issue) => `${issue.path.join('.') || 'field'}: ${issue.message}`).join(' '); res.status(status).json({ success: false, error: { code: appError ? appError.code : zodError ? 'VALIDATION_ERROR' : 'INTERNAL_ERROR', message: appError ? appError.message : validationMessage ?? 'An unexpected error occurred.' } }); }

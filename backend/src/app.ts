@@ -1,0 +1,12 @@
+import cors from 'cors';
+import express from 'express';
+import { env } from './config/env.js';
+import { apiRouter } from './modules/index.js';
+import { notFoundHandler } from './middleware/not-found.js';
+import { errorHandler } from './shared/errors.js';
+export const app = express();
+app.use(cors({ origin: env.FRONTEND_URL, credentials: false }));
+app.use(express.json({ limit: '100kb' }));
+app.use('/api', apiRouter);
+app.use(notFoundHandler);
+app.use(errorHandler);

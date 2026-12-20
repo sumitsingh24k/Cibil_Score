@@ -1,0 +1,2 @@
+import { Router } from 'express'; import { requireAuth } from '../../middleware/auth.js'; import { getActionHistory, getActions, patchAction, postAction } from './action.controller.js';
+export const actionRouter = Router(); actionRouter.use(requireAuth); actionRouter.get('/', getActions); actionRouter.post('/', postAction); actionRouter.patch('/:id', patchAction); actionRouter.get('/:id/history', getActionHistory);

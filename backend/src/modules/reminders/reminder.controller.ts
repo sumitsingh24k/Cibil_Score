@@ -1,0 +1,4 @@
+import type { NextFunction, Request, Response } from 'express'; import { sendSuccess } from '../../shared/api-response.js'; import { reminderPatchSchema, reminderSchema } from './reminder.schemas.js'; import { createReminder, listReminders, updateReminder } from './reminder.service.js';
+export async function getReminders(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await listReminders(r.authUserId!)); } catch (e) { n(e); } }
+export async function postReminder(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await createReminder(r.authUserId!, reminderSchema.parse(r.body)), 201); } catch (e) { n(e); } }
+export async function patchReminder(r: Request, s: Response, n: NextFunction) { try { sendSuccess(s, await updateReminder(r.authUserId!, r.params.id as string, reminderPatchSchema.parse(r.body))); } catch (e) { n(e); } }

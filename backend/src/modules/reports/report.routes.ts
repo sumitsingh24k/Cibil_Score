@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
+import { getDemoProfiles, getReport, getReports, selectDemo } from './report.controller.js';
+import { analysisRouter } from '../analysis/analysis.routes.js';
+import { comparisonRouter } from '../dashboard/dashboard.routes.js';
+export const demoProfileRouter = Router();
+demoProfileRouter.use(requireAuth);
+demoProfileRouter.get('/', getDemoProfiles);
+export const reportRouter = Router();
+reportRouter.use(requireAuth);
+reportRouter.post('/select-demo', selectDemo);
+reportRouter.get('/', getReports);
+reportRouter.use('/compare', comparisonRouter);
+reportRouter.use('/', analysisRouter);
+reportRouter.get('/:id', getReport);
