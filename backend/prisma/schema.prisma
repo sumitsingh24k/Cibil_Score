@@ -72,6 +72,25 @@ enum ReminderStatus {
 enum SourceType {
   SYNTHETIC_TEMPLATE
   USER_SNAPSHOT
+  MANUAL_INPUT
+}
+enum DisputeStatus {
+  DRAFT
+  READY_FOR_USER
+  SUBMITTED_BY_USER
+  UNDER_REVIEW
+  RESOLVED
+  CLOSED
+}
+enum DisputeSubjectType {
+  ACCOUNT
+  PAYMENT
+}
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
 }
 
 model UserProfile {
@@ -87,6 +106,8 @@ model UserProfile {
   accountReviews AccountReview[]
   enquiryReviews EnquiryReview[]
   reminders Reminder[]
+  disputes CreditDispute[]
+  notificationDeliveries NotificationDelivery[]
 }
 model Consent {
   id String @id @default(uuid()) @db.Uuid
@@ -163,6 +184,8 @@ model CreditReport {
   enquiries CreditEnquiry[]
   findings AnalysisFinding[]
   recommendations Recommendation[]
+  disputes CreditDispute[]
+  coachGuidance CoachGuidance[]
   @@unique([userId, snapshotVersion])
   @@index([userId, reportDate])
   @@index([profileId, templateVersion])
@@ -177,10 +200,12 @@ model CreditAccount {
   outstanding Decimal @default(0) @db.Decimal(14,2)
   overdue Decimal @default(0) @db.Decimal(14,2)
   accountReference String
+  accountAgeMonths Int?
   report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
   payments PaymentRecord[]
   reviews AccountReview[]
   recommendations Recommendation[]
+  disputes CreditDispute[]
   @@unique([reportId, accountReference])
   @@index([reportId])
 }
@@ -193,6 +218,7 @@ model PaymentRecord {
   amountDue Decimal? @db.Decimal(14,2)
   amountPaid Decimal? @db.Decimal(14,2)
   account CreditAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  disputes CreditDispute[]
   @@index([accountId, paymentDate])
 }
 model CreditEnquiry {
@@ -289,5 +315,55 @@ model Reminder {
   status ReminderStatus @default(ACTIVE)
   createdAt DateTime @default(now())
   user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
   @@index([userId, reminderDate])
+}
+model CoachGuidance {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  findingCode String
+  evidence Json
+  explanation String
+  recommendedAction String
+  priority RecommendationPriority
+  verificationMethod String
+  provider String
+  createdAt DateTime @default(now())
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  @@unique([reportId, findingCode, provider])
+}
+model CreditDispute {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  reportId String @db.Uuid
+  subjectType DisputeSubjectType
+  accountId String? @db.Uuid
+  paymentId String? @db.Uuid
+  reason String
+  draftText String?
+  referenceNumber String?
+  status DisputeStatus @default(DRAFT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  report CreditReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  account CreditAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  payment PaymentRecord? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  @@index([userId, reportId])
+}
+model NotificationDelivery {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  reminderId String @db.Uuid
+  channel String @default("EMAIL")
+  scheduledFor DateTime
+  sentAt DateTime?
+  status NotificationStatus @default(PENDING)
+  providerMessageId String?
+  errorMessage String?
+  createdAt DateTime @default(now())
+  user UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reminder Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  @@unique([reminderId, channel, scheduledFor])
+  @@index([userId, status, scheduledFor])
 }

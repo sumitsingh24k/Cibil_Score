@@ -1,0 +1,1 @@
+import { Router } from 'express'; import { requireAuth } from '../../middleware/auth.js'; import { getDisputes, patchDispute, postDispute } from './dispute.controller.js'; export const disputeRouter = Router(); disputeRouter.use(requireAuth); disputeRouter.get('/', getDisputes); disputeRouter.post('/', postDispute); disputeRouter.patch('/:id', patchDispute);

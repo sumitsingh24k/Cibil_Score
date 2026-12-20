@@ -8,11 +8,17 @@ import { reminderRouter } from './reminders/reminder.routes.js';
 import { dashboardRouter, progressRouter } from './dashboard/dashboard.routes.js';
 import { repaymentRouter } from './repayment/repayment.routes.js';
 import { authRouter } from './auth/auth.routes.js';
+import { coachRouter } from './coach/coach.routes.js';
+import { disputeRouter } from './disputes/dispute.routes.js';
+import { notificationRouter } from './notifications/notification.routes.js';
 
 // Every feature exposes its own router; this file is the single API composition point.
 export const apiRouter = Router();
 apiRouter.use('/health', healthRouter);
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/coach', coachRouter);
+apiRouter.use('/disputes', disputeRouter);
+apiRouter.use('/notifications', notificationRouter);
 apiRouter.use('/users', userRouter);
 apiRouter.use('/demo-profiles', demoProfileRouter);
 apiRouter.use('/reports', reportRouter);
